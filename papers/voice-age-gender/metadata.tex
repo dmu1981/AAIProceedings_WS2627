@@ -1,0 +1,19 @@
+% Edit this file for your team. It supplies the standalone paper, the QR code,
+% and the author appendix. Keep each command on one line where practical.
+\ResetPaperMetadata
+\PaperTitle{How Old Does a Voice Sound? Age-Group and Gender Classification with a Pretrained Speech Model and a CNN}
+\PaperInstitution{B.Sc. Data Science, AI and Intelligent Systems, Hochschule D\"usseldorf}
+\PaperEmail{}
+\PaperAbstract{We study how well four seconds of read German speech reveal a speaker's age group (<20, 20--39, 40--59, 60+) and gender. On Mozilla Common Voice with a strictly speaker-disjoint split, we compare a fine-tuned ResNet18 on log-Mel spectrograms with a frozen self-supervised wav2vec~2.0 model (XLS-R) followed by logistic regression, plus MFCC and eGeMAPS baselines. wav2vec~2.0 reaches an age UAR of 0.61 (95\,\% CI 0.57--0.64) versus 0.46 (0.42--0.49) for the ResNet18 and is equally accurate for women and men; for gender, all approaches reach 0.93. Errors mostly involve neighbouring age groups, but the predicted probabilities are overconfident. A live web demo makes predictions and their uncertainty tangible.}
+\PaperKeywords{speaker age estimation, gender recognition, wav2vec 2.0, mel spectrogram, transfer learning}
+
+\ProjectRepository{https://github.com/guolin272/voice-age-gender}
+
+\AddAuthor
+  {Guohua Lin}
+  {B.Sc. Data Science, AI and Intelligent Systems}
+  {Guohua Lin is a student of Data Science, AI and Intelligent Systems at Hochschule D\"usseldorf. In this project, he built the complete pipeline for estimating age group and gender from speech, from data preparation and the speaker-disjoint split to training and evaluating a CNN and a pretrained wav2vec~2.0 model, and he developed the interactive web demo. His academic interests include speech processing, transfer learning and the fair evaluation of machine learning models.}
+  {}
+  {https://github.com/guolin272}
+  {}
+  {}

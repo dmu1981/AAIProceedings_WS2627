@@ -1,0 +1,254 @@
+\documentclass[../../proceedings/main.tex]{subfiles}
+\begin{document}
+\begin{refsection}[\subfix{references.bib}]
+\input{\subfix{metadata.tex}}
+\PaperHeading
+
+\section{Introduction \& Motivation}
+Voice interfaces are part of everyday life, yet they usually do not know who
+is speaking to them. A coarse estimate of a speaker's age could add social
+value: platforms with voice chat could protect minors without collecting
+identity documents, and voice assistants could address children differently
+from adults. The same capability carries risks. A wrong estimate can lock
+adults out or let minors through, and inferring personal attributes from a
+voice without the speaker noticing raises privacy concerns.
+
+Acoustically the task is hard. The voice changes with age (puberty, hormonal
+changes, later increasing roughness and instability), but these changes are
+highly individual and overlap with speaking style, health and recording
+conditions. Labelled data are also scarce: even a large corpus offers only a
+few thousand speakers with an age label.
+
+This paper therefore asks: \emph{how well do a compact CNN and a speech model
+pretrained on large amounts of unlabelled audio infer age group and gender
+from about four seconds of read German speech, and where do they fail?} Our
+contributions are (1) a reproducible pipeline on freely available data with a
+strictly speaker-disjoint evaluation and confidence intervals, (2) a
+comparison of four input representations on identical clips, complemented by
+ablations and a fairness analysis by gender, and (3) an interactive prototype
+that exposes the models' uncertainty to visitors.
+
+\section{State of the Art}
+Few public corpora carry age labels. aGender \autocite{val-burkhardt2010agender}
+contains German telephone speech of 945 speakers and was the basis of the age
+task in the Interspeech 2010 Paralinguistic Challenge
+\autocite{val-schuller2010challenge}, where systems combined large acoustic
+feature sets with GMMs and SVMs. Mozilla Common Voice
+\autocite{val-ardila2020commonvoice} is a crowd-sourced, openly licensed corpus
+of read sentences in which many contributors report their age in decades and
+their gender. For VoxCeleb, age labels were added afterwards
+\autocite{val-hechmi2021voxceleb}.
+
+Classical systems use MFCCs or compact, phonetically motivated feature sets
+such as eGeMAPS \autocite{val-eyben2016gemaps}; later, speaker embeddings such
+as x-vectors \autocite{val-snyder2018xvectors} became the standard
+representation of speaker traits. In audio classification, image CNNs on
+log-Mel spectrograms are well established \autocite{val-hershey2017cnn}, and
+ImageNet-pretrained networks transfer well to spectrograms
+\autocite{val-palanisamy2020rethinking}. The current state of the art builds on
+self-supervised transformers such as wav2vec~2.0
+\autocite{val-baevski2020wav2vec} and its multilingual variant XLS-R
+\autocite{val-babu2022xlsr}, whose lower layers carry more acoustic and upper
+layers more linguistic information \autocite{val-pasad2021layerwise}.
+\textcite{val-burkhardt2023transformers} fine-tune such a model on several
+corpora and report at least 91\,\% gender accuracy and age errors of 7--11
+years.
+
+Our work deliberately contrasts a small, fully inspectable CNN
+\autocite{val-he2016resnet} with a large pretrained speech model that we use
+only as a frozen feature extractor. The focus is not a new architecture but a
+clean speaker-disjoint comparison with confidence intervals and a critical
+analysis of which groups the models fail on.
+
+\section{Method}
+\textbf{Data.} We use Common Voice Scripted Speech 27.0 (German) and keep
+validated clips with an age label and a binary gender label; other gender
+categories are too rare for separate classes. Because Common Voice only
+reports decades, we merge them into four classes: <20, 20--39, 40--59 and 60+.
+Finer boundaries are impossible with these labels, and adjacent decades are
+acoustically barely separable. We keep at most 20 clips per speaker, so that
+prolific speakers do not dominate, and at most 15{,}000 clips per age class.
+The data are split 70/15/15 by \emph{speaker ID}, stratified by age $\times$
+gender. A random split by clip would place the same voice in training and
+test data and let a model recognise speakers instead of estimating age. The
+result is 40{,}806 clips from 4{,}259 speakers (train 28{,}396 / 2{,}981,
+validation 6{,}347 / 639, test 6{,}063 / 639). The data are highly imbalanced:
+85\,\% of the clips come from men, and validation and test contain only 45
+speakers over 60 each.
+
+\textbf{Pre-processing.} Each signal is converted to mono, resampled to
+16\,kHz, trimmed of leading and trailing silence (30\,dB threshold) and
+centre-cropped to at most 4\,s. Only the CNN pads shorter clips with zeros,
+because padding would distort averages over time. The live demo runs the
+same code.
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[font=\scriptsize,
+    box/.style={draw, rounded corners=2pt, align=center, minimum height=6.5mm, inner sep=2pt},
+    a/.style={box, fill=orange!15, draw=orange!80!black, text width=33mm},
+    b/.style={box, fill=teal!12, draw=teal!70!black, text width=33mm},
+    arr/.style={-latex}]
+    \node[box] (in) at (0,0) {Audio (mic / file): 16\,kHz, trim, $\le$\,4\,s};
+    \node[a] (w) at (-1.95,-1.15) {\textbf{A: wav2vec 2.0 (XLS-R)}\\frozen, layer 6, mean\\over time $\rightarrow$ 1024 values};
+    \node[b] (m) at (1.95,-1.15) {\textbf{B: log-Mel} $64\times401$\\standardised per clip};
+    \node[a] (lr) at (-1.95,-2.35) {2$\times$ logistic regression};
+    \node[b] (r) at (1.95,-2.35) {ResNet18 (ImageNet),\\fine-tuned, two heads};
+    \node[box] (out) at (0,-3.35) {age group (4 classes) \quad gender (2 classes)};
+    \draw[arr] (in) -- (w); \draw[arr] (in) -- (m);
+    \draw[arr] (w) -- (lr); \draw[arr] (m) -- (r);
+    \draw[arr] (lr) -- (out); \draw[arr] (r) -- (out);
+  \end{tikzpicture}
+  \caption{Two models on identical clips: A (main model) and B (comparison). Training and live demo share this code.}
+  \label{fig:val-pipeline}
+\end{figure}
+
+\textbf{A: wav2vec~2.0 (main model).} Figure~\ref{fig:val-pipeline} shows both
+models. We use XLS-R with 300\,M parameters \autocite{val-babu2022xlsr},
+pretrained without labels on about 436{,}000 hours of speech in 128 languages
+including German, and keep it frozen. For each clip we average the hidden
+states of one transformer layer over time, giving 1024 values. We chose the
+layer on the validation set among $\{6, 12, 18, 24\}$: layer~6 was best
+(age UAR 0.629 versus 0.612, 0.615 and 0.590), consistent with lower layers
+carrying more acoustic and speaker information
+\autocite{val-pasad2021layerwise}. On these features we train one standardised,
+class-weighted logistic regression each for age and gender. We prefer a
+frozen model to fine-tuning because only a linear classifier is learned:
+training takes minutes, is deterministic and leaves little room for
+overfitting on about 3{,}000 training speakers.
+
+\textbf{B: ResNet18 (comparison).} From the 4\,s signal we compute a log-Mel
+spectrogram with 64 bands (20--8000\,Hz, 25\,ms window, 10\,ms hop), i.e.
+$64\times401$ values, standardised per clip to remove microphone level
+differences. An ImageNet-pretrained ResNet18 \autocite{val-he2016resnet}
+(11\,M parameters) gets a one-channel first convolution (pretrained weights
+summed over RGB), dropout ($p=0.3$) and two linear heads. The loss is
+\begin{equation}
+  L = \mathrm{CE}_\mathrm{age} + \lambda\,\mathrm{CE}_\mathrm{gender},\quad \lambda = 0.5,
+  \label{eq:val-loss}
+\end{equation}
+with both terms weighted by inverse class frequency; $\lambda<1$ keeps the
+easier gender task from dominating. Training uses AdamW
+($3\cdot10^{-4}$, weight decay $10^{-4}$), cosine annealing, batch size 64,
+mixed precision, SpecAugment \autocite{val-park2019specaugment} and early
+stopping on validation UAR (one RTX 3060~Ti, about 15\,s per epoch).
+
+\textbf{Baselines and ablations.} MFCC: 40 coefficients, mean and standard
+deviation over time (80 features). eGeMAPS \autocite{val-eyben2016gemaps}:
+88 functionals from openSMILE. Both use the same logistic regression as A.
+Ablations train B without pretraining and with $\lambda=0$, each with three
+seeds on the validation set.
+
+\textbf{Evaluation.} The main metric is the unweighted average recall (UAR,
+mean per-class recall; chance 0.25 for age, 0.50 for gender), the standard of
+the paralinguistic challenges \autocite{val-schuller2010challenge} and robust to
+class imbalance. 95\,\% confidence intervals come from 1{,}000 bootstrap
+resamples over \emph{speakers}, since clips of one person are not independent.
+We also report confusion matrices and age UAR separately for men and women.
+The test split is used only once.
+
+\section{Results \& Evaluation}
+\begin{table}[t]
+  \centering
+  \caption{Test results (UAR) on 6{,}063 clips from 639 unseen speakers; 95\,\% bootstrap CI in brackets. LR = logistic regression.}
+  \label{tab:val-results}
+  \setlength{\tabcolsep}{2.4pt}
+  \begin{tabular}{lcccc}\toprule
+    Model & Age & Gender & Age (m) & Age (f) \\ \midrule
+    Chance & 0.25 & 0.50 & 0.25 & 0.25 \\
+    MFCC + LR & 0.35 & 0.92 & 0.36 & 0.31 \\
+    eGeMAPS + LR & 0.39 & 0.93 & 0.39 & 0.42 \\
+    B: ResNet18 & 0.46 & 0.93 & 0.46 & 0.44 \\
+    & {\tiny[0.42, 0.49]} & {\tiny[0.89, 0.96]} & & \\
+    \textbf{A: wav2vec 2.0} & \textbf{0.61} & \textbf{0.93} & \textbf{0.61} & \textbf{0.61} \\
+    & {\tiny[0.57, 0.64]} & {\tiny[0.89, 0.96]} & & \\ \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{Age recall per true class (diagonal of the confusion matrix) and most frequent error.}
+  \label{tab:val-cm}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lccl}\toprule
+    True & B: ResNet18 & A: wav2vec & A: main error \\ \midrule
+    <20 & 0.52 & \textbf{0.69} & 20--39 (0.27) \\
+    20--39 & 0.49 & \textbf{0.61} & each side (0.19) \\
+    40--59 & 0.48 & \textbf{0.56} & 20--39 (0.21) \\
+    60+ & 0.34 & \textbf{0.57} & 40--59 (0.38) \\ \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Age.} Table~\ref{tab:val-results} compares all models on the
+speaker-disjoint test split. Both learned representations clearly beat chance
+and the classical baselines. wav2vec~2.0 outperforms the ResNet18 by 15
+points, and the confidence intervals do not overlap. eGeMAPS improves slightly
+on MFCC but stays below both learned representations. Pretraining is the
+decisive factor: ImageNet adds about four points to the ResNet18 (validation,
+three seeds: 0.478\,$\pm$\,0.015 versus 0.436\,$\pm$\,0.005 without), and
+pretraining on speech adds about fifteen more.
+
+\textbf{Gender.} All approaches reach 0.92--0.93, and the intervals of A and B
+are practically identical: fundamental frequency already separates the two
+classes well, and more model capacity does not help. Learning gender jointly
+does not improve the ResNet's age estimate either (0.478 versus 0.481 with
+$\lambda=0$).
+
+\textbf{Errors.} Table~\ref{tab:val-cm} shows that errors almost exclusively
+involve neighbouring groups; confusions across two groups stay below 4\,\%
+for wav2vec. The rarest group, 60+, benefits most (0.34 $\rightarrow$ 0.57);
+the ResNet18 mostly assigns it to 40--59. The ResNet18 overfits after about
+three epochs: training loss keeps falling while validation UAR stagnates at
+0.47. With about 3{,}000 training speakers a fine-tuned CNN is data-limited,
+whereas the frozen speech model brings its representation from pretraining.
+
+\textbf{Fairness and calibration.} wav2vec~2.0 estimates age equally well for
+women and men (0.61 each), although only 15\,\% of the training clips come
+from women; the ResNet18 is slightly weaker for women (0.44). Both models are
+overconfident: wav2vec assigns on average 77\,\% probability to its predicted
+age group but is correct for only 60\,\% of the clips.
+
+\textbf{Live demo.} In a test with one speaker using a normal, low and high
+voice, both models were correct for the normal voice and rated the low voice
+older. With falsetto, the ResNet18 flipped to ``<20, female'', while wav2vec
+kept ``male'' but overestimated the age with 90\,\% confidence. This is an
+illustration, not a systematic test.
+
+\section{Discussion \& Limitations}
+\textbf{Labels.} Age and gender are self-reported, and age only in decades: a
+39-year-old and a 40-year-old fall into different classes although they sound
+alike. This bounds the achievable accuracy and explains part of the
+neighbouring errors.
+
+\textbf{Data and validity.} With 85\,\% male clips and only 45 test speakers
+over 60, results for women and older speakers carry more uncertainty, as the
+bootstrap intervals show. XLS-R was pretrained partly on Common Voice audio,
+though without age or gender labels, so a small advantage from familiar
+recordings cannot be ruled out. The data are read German sentences recorded
+mostly with laptop or phone microphones; spontaneous speech, dialects,
+illness and noisy rooms are not covered, and a disguised voice can shift the
+prediction.
+
+\textbf{Practicality.} XLS-R is about 27 times larger than the ResNet18 and
+noticeably slower on a laptop CPU; the CNN remains the lightweight
+alternative. The overconfident probabilities should be calibrated, e.g.\ with
+temperature scaling on the validation set, before any use.
+
+\textbf{Ethics.} Non-binary and other gender labels were excluded, so the
+models cannot represent these speakers. An age estimate from voice should at
+most be one signal among several and never the sole basis of a decision about
+a person; deployment requires transparency and consent.
+
+\section{Conclusion}
+From four seconds of read speech, gender can be estimated reliably by all
+studied approaches (UAR 0.93), whereas age groups remain moderately hard. A
+frozen, speech-pretrained wav2vec~2.0 model with a simple logistic regression
+reaches an age UAR of 0.61 and clearly outperforms a fine-tuned ResNet18
+(0.46), with equal accuracy for women and men. The decisive factor is
+pretraining on speech rather than classifier size. Next steps are calibrating
+the probabilities, systematic robustness tests against noise and disguised
+voices, and fine-tuning the speech model.
+
+\printbibliography[heading=subbibliography,title={References}]
+\end{refsection}
+\end{document}
