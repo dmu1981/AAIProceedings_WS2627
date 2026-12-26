@@ -93,7 +93,8 @@ encoder over a vision transformer as used by Depth Anything because it is
 small, fast at low resolution and works well with pretrained weights.
 
 \textbf{Loss and training.} With $d_i=\log\hat y_i-\log y_i$ over the $n$
-valid pixels, we minimise the scale-invariant loss \autocite{gamedepth-eigen2014}
+valid pixels, we minimise the scale-invariant loss \autocite{gamedepth-eigen2014},
+with square root and $\lambda$ as in Lee et al.\ \autocite{gamedepth-lee2019},
 \begin{equation}
   L_{\mathrm{si}}=\sqrt{\tfrac{1}{n}\textstyle\sum_i d_i^2-\lambda\big(\tfrac{1}{n}\sum_i d_i\big)^2},\quad \lambda=0.85,
   \label{eq:gamedepth-loss}
