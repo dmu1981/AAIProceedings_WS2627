@@ -1,0 +1,21 @@
+% Related work (#90). Dataset numbers: results/celeba_counts.txt and results/lfw_counts.txt.
+% German translation (#148) with AI help (Claude) from the English version; checked by us.
+\section{Stand der Technik}
+\label{sec:lookalike-related}
+
+\paragraph{Tiefe Gesichts-Embeddings.}
+DeepFace~\autocite{taigman2014deepface} trainierte ein tiefes Netz darauf, mehrere tausend Personen zu klassifizieren, und nutzte seine Merkmale als Gesichtsrepräsentation.
+FaceNet~\autocite{schroff2015facenet} lernte das Embedding direkt mit einem Triplet-Loss: Ein Foto muss um eine Margin näher an einem anderen Foto derselben Person liegen als an einem Foto einer anderen Person.
+Beide brauchen große Trainingsmengen, wie den öffentlichen Datensatz VGGFace2~\autocite{cao2018vggface2}.
+Das fertige Modell in unserer Demo~\autocite{esler2019facenetpytorch} wurde auf VGGFace2 als Klassifikator mit Softmax-Loss trainiert, nicht mit Triplet- oder Center-Loss~\autocite{sandberg2018vggface2}.
+
+\paragraph{Softmax-Verlustfunktionen mit Margin.}
+Einfache Softmax mit Cross-Entropy verlangt nur, dass die richtige Klasse den höchsten Score bekommt, nicht dass die Fotos einer Person nah beieinander liegen, was die Suche braucht.
+Verlustfunktionen mit Margin normieren die Klassengewichte (CosFace und ArcFace auch die Embeddings), sodass der Score vom Winkel abhängt, und machen die richtige Klasse schwerer erreichbar.
+SphereFace~\autocite{liu2017sphereface} multipliziert den Winkel mit einem Faktor, CosFace~\autocite{wang2018cosface} zieht eine Margin vom Kosinus ab, ArcFace~\autocite{deng2019arcface} addiert sie zum Winkel; alle drei schlagen einfache Softmax auf großen Benchmarks.
+
+\paragraph{Wenige Fotos pro Person und Suche.}
+Wang und Deng~\autocite{wang2021survey} geben einen Überblick, auch über Open-Set-Protokolle, bei denen die Testpersonen nicht in den Trainingsdaten sind; ein solches nutzen wir.
+Wir trainieren und testen auf CelebA~\autocite{liu2015celeba} mit 202.599 Fotos von 10.177 Personen, 40 Attributen und ohne Namen.
+Die Demo-Galerie hat 119 Promis, 85 aus Pins~\autocite{pinsfacerecognition} und 34 aus LFW~\autocite{huang2007lfw}, das 13.233 Fotos von 5.749 Personen mit Namen enthält.
+In hohen Dimensionen sind manche Punkte der nächste Nachbar vieler anderer („Hubs“)~\autocite{radovanovic2010hubs}; das prüfen wir für die Demo (Abschnitt~\ref{sec:lookalike-discussion}).

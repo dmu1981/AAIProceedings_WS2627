@@ -1,0 +1,38 @@
+% Metadata for the AAIProceedings_WS2627 template. The proceedings repository is PUBLIC:
+% names, programme, biographies and links below are visible online once pushed.
+% AI help: abstract and biographies were drafted with AI help (Claude) from the paper
+% and docs/decisions.md ("Who:" lines); we checked and edited them.
+% German translation (#148) with AI help (Claude) from the English version; checked by us.
+\ResetPaperMetadata
+\PaperTitle{Welchem Promi siehst du ähnlich? Gesichtserkennung mit wenigen Fotos pro Person}
+\PaperInstitution{Data Science, AI und Intelligente Systeme, Hochschule D\"usseldorf}
+\PaperEmail{}
+\PaperAbstract{%
+Ermittlung, Ausweiskontrolle und Lookalike-Apps haben oft nur ein bis wenige Fotos pro Person.
+Wir vergleichen zwei Wege, Gesichts-Embeddings zu trainieren: Cross-Entropy ohne Margin und ArcFace, also Cross-Entropy mit Winkel-Margin.
+Wir feinjustieren ein ResNet-18 auf CelebA-Gesichtern mit 2, 5, 10 oder 20 Fotos pro Person, je mit drei Seeds, und testen auf 1.000 neuen Personen.
+Mit gleichen Einstellungen liegen die Unterschiede meist in der Seed-Streuung, mit eigenen Einstellungen ist ArcFace bis 10 Fotos schlechter und nur bei 20 besser (Top-1 66,8\,\% gegen 63,8\,\%).
+Grenzen: drei Seeds, ein Datensatz, und Cross-Entropy wurde nicht getunt.%
+}
+\PaperKeywords{Gesichtserkennung, Gesichts-Embeddings, ArcFace, wenige Fotos pro Person, Bildsuche}
+
+\ProjectRepository{https://github.com/meriem-bouazza/celebrity-lookalike}
+
+% Arguments: 1 name; 2 study programme; 3 biography (50--80 words, third person; German since #148);
+% 4 portrait under authors/ (optional); 5 GitHub; 6 LinkedIn; 7 website (optional).
+\AddAuthor
+  {Meriem Bouazza}
+  {B.Sc. Data Science, AI und Intelligente Systeme}
+  {Meriem Bouazza studiert an der Hochschule D\"usseldorf. Im Projekt hat sie die Trainingspipeline und die Verlustfunktion ArcFace umgesetzt, die Cross-Entropy-Experimente durchgeführt, die ArcFace-Einstellung auf den Validierungspersonen gewählt und die finalen Testzahlen sowie die Fehleranalyse nach Gesichtsattributen berechnet. Außerdem hat sie die lokale Lookalike-Demo für die KI-Con gebaut, mit Promi-Galerie, Ähnlichkeitsskala und deutscher und englischer Oberfläche. Ihre Interessen sind maschinelles Lernen, Computer Vision und Digital Health.}
+  {}
+  {https://github.com/meriem-bouazza}
+  {https://www.linkedin.com/in/meriem-bouazza-1201b92b2}
+  {}
+\AddAuthor
+  {Melina Tsigka}
+  {B.Sc. Data Science, AI und Intelligente Systeme}
+  {Melina Tsigka studiert an der Hochschule D\"usseldorf. Im Projekt hat sie die Gesichtserkennung und -ausrichtung mit MTCNN eingerichtet, die Lizenzen der Datensätze und des fertigen Gesichtsmodells geprüft und die ArcFace-Experimente durchgeführt. Außerdem hat sie gemessen, ob die Lookalike-Demo allen Gästen denselben Promi-Zwilling zeigt, und die ersten Entwürfe der Abschnitte Methode und Ergebnisse geschrieben. Ihre Interessen sind maschinelles Lernen und LLM-basierte KI-Agenten, die Geschäftsprozesse automatisieren.}
+  {}
+  {https://github.com/meltsg}
+  {}
+  {}

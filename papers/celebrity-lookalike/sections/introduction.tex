@@ -1,0 +1,26 @@
+% Introduction (#90). Numbers: docs/decisions.md and results/tables/summary*.csv.
+% German translation (#148) with AI help (Claude) from the English version; checked by us.
+\section{Einleitung \& Motivation}
+\label{sec:lookalike-intro}
+
+Lookalike-Apps zeigen, welchem Promi man ähnlich sieht; wir wollten wissen, wie sie funktionieren.
+Dahinter steckt Gesichtserkennung, die oft nur wenige Fotos einer Person hat.
+Ermittlung, Überwachung und Ausweiskontrolle arbeiten oft mit nur einem Foto pro Person~\autocite{tan2006single}, und Fehler können dort Gruppen ungleich treffen: Auch unsere Modelle finden Männer öfter als Frauen.
+
+Moderne Gesichtsmodelle lernen die Personen nicht direkt: Ein neuronales Netz bildet jedes Gesicht auf ein \emph{Embedding} ab, hier 512 Zahlen, in dem Fotos derselben Person nah beieinander und Fotos verschiedener Personen weit auseinander liegen.
+Eine neue Person lässt sich dann über die Kosinus-Ähnlichkeit finden, ohne neues Training.
+
+Ein solches Embedding wird meist auf zwei Wegen trainiert.
+Der erste ist Klassifikation mit Softmax und Cross-Entropy ohne Margin; die Schicht vor dem Klassifikator ist das Embedding~\autocite{taigman2014deepface}.
+Der zweite fügt eine Margin hinzu: Die Fotos einer Person müssen deutlich näher an ihrer eigenen Klasse liegen als an jeder anderen.
+ArcFace~\autocite{deng2019arcface} addiert die Margin zum Winkel zwischen Embedding und Klassengewicht; entwickelt wurde es auf großen Datensätzen.
+
+Unsere Frage: \emph{Liefert ArcFace bei wenigen Fotos pro Person ($N = 2, 5, 10, 20$) bessere Gesichts-Embeddings als Cross-Entropy?}
+Wir erwarteten, dass ArcFace bei wenigen Fotos besser ist und der Abstand mit mehr Fotos kleiner wird.
+
+Wir feinjustieren ein ResNet-18~\autocite{he2016resnet} auf Gesichtern aus CelebA~\autocite{liu2015celeba}, die mit MTCNN~\autocite{zhang2016mtcnn} ausgerichtet sind.
+Nur die Verlustfunktion ändert sich, je mit 3 Seeds, und wir testen auf 1.000 ungesehenen Personen.
+
+Die Hypothese wird nicht bestätigt: Nur mit eigenen Einstellungen und 20 Fotos liegt ArcFace vorn (Top-1 66,8\,\% gegen 63,8\,\%).
+
+Unser Beitrag: ein kontrollierter Vergleich, in dem sich nur die Verlustfunktion ändert, eine Fehleranalyse nach Gesichtsattributen und Code mit einer Demo, die unser Modell mit einem fertigen Gesichtsmodell vergleicht.
